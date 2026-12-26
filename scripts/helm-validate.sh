@@ -350,6 +350,20 @@ expect_fail "hibernation with two seeds" \
   --set hibernation.enabled=true \
   --set hibernation.seed.fromPath=/opt/seed --set hibernation.seed.cloneUrl=https://example.com/r.git
 
+# Kubernetes reserves 11 characters of a Job name for the CronJob suffix.
+previous_name=""
+for suffix in east west; do
+  name="$(helm template "production-cursor-workers-regional-pool-${suffix}" "${CHART}" \
+    --set image.repository=example.local/cursor-worker --set image.tag=test \
+    --set auth.existingSecret=cursor-workers-api-key --set hibernation.enabled=true \
+    | awk '/^kind: CronJob$/ { cron=1 } cron && /^  name:/ { print $2; cron=0 }')"
+  if [[ -z "${name}" || ${#name} -gt 52 || "${name}" == "${previous_name}" ]]; then
+    echo "invalid or duplicate reaper CronJob name: ${name}" >&2
+    exit 1
+  fi
+  previous_name="${name}"
+done
+
 HIB_RENDER="${WORKDIR}/hibernation.yaml"
 helm template test-release "${CHART}" \
   --namespace cursord \

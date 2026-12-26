@@ -3,6 +3,12 @@
 Each release is a git tag named `v<version>`. While the chart is 0.x, a minor
 release can need action from you, and its entry says what.
 
+## 0.3.0
+
+Hibernation reaper names longer than the Kubernetes CronJob limit of 52
+characters now use a shorter prefix and a hash before `-reaper`. Update any
+external references to these long names. Shorter names stay the same.
+
 ## 0.2.4
 
 Opt-in claim identity tokens with `identity.audience` (default empty). Set it
