@@ -116,10 +116,15 @@ Pull policy for the controller container.
 {{- end -}}
 
 {{/*
-Reaper CronJob / ServiceAccount / Role / ConfigMap name (fullname + "-reaper").
+The shared reaper name must fit the CronJob limit of 52 characters.
+Keep a digest for long names so releases with a common prefix stay distinct.
 */}}
 {{- define "cursor-worker-pool.reaperName" -}}
-{{- printf "%s-reaper" (include "cursor-worker-pool.fullname" . | trunc 56 | trimSuffix "-") -}}
+{{- $base := include "cursor-worker-pool.fullname" . -}}
+{{- if gt (len $base) 45 -}}
+{{- $base = printf "%s-%s" (trunc 36 $base | trimSuffix "-") (sha256sum $base | trunc 8) -}}
+{{- end -}}
+{{- printf "%s-reaper" $base -}}
 {{- end -}}
 
 {{/*
