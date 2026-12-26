@@ -388,6 +388,32 @@ if grep -E "^kind: (Pod|PersistentVolumeClaim)$" "${HIB_RENDER}"; then
   exit 1
 fi
 
+# Exercise the rendered reaper with a failed lookup, a live Pod, and an
+# idle workspace. Only the last claim should be collected.
+awk '/^  reaper[.]sh: \|$/ { body=1; next } /^---/ { body=0 } body { sub(/^    /, ""); print }' \
+  "${HIB_RENDER}" >"${WORKDIR}/reaper.sh"
+(
+  export NAMESPACE=test SELECTOR=test POD_TTL_SECONDS=60 PVC_TTL_SECONDS=60
+  # Called by the sourced reaper script.
+  # shellcheck disable=SC2329
+  kubectl() {
+    shift 2 # -n namespace
+    case "$*" in
+      "get pods -l test,"*) return 0 ;;
+      "get pvc "*) printf '%s\n' 'ws-error error 1 <none>' 'ws-live live 1 <none>' 'ws-idle idle 1 <none>' ;;
+      "get pods -l cursor.com/worker-id=error "*) return 1 ;;
+      "get pods -l cursor.com/worker-id=live "*) echo pod/live ;;
+      "get pods -l cursor.com/worker-id=idle "*) return 0 ;;
+      "delete "*) echo "$*" >>"${WORKDIR}/deletes" ;;
+      *) return 1 ;;
+    esac
+  }
+  # shellcheck disable=SC1091
+  . "${WORKDIR}/reaper.sh"
+)
+printf '%s\n' 'delete pods -l cursor.com/worker-id=idle --ignore-not-found --wait=false' \
+  'delete pvc ws-idle --ignore-not-found --wait=false' | diff -u - "${WORKDIR}/deletes"
+
 extract_hooks "${HIB_RENDER}" "${WORKDIR}/hooks-on"
 for k in spawn-pod.sh worker-pod.yaml workspace-pvc.yaml entrypoint.sh; do
   [ -s "${WORKDIR}/hooks-on/${k}" ] || { echo "hibernation ConfigMap missing ${k}" >&2; exit 1; }

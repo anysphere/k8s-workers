@@ -3,6 +3,12 @@
 Each release is a git tag named `v<version>`. While the chart is 0.x, a minor
 release can need action from you, and its entry says what.
 
+## 0.2.5
+
+The hibernation reaper skips a workspace claim if it cannot check for live
+Pods. It continues checking other claims and retries on the next scheduled
+run. No configuration changes are needed.
+
 ## 0.2.4
 
 Opt-in claim identity tokens with `identity.audience` (default empty). Set it

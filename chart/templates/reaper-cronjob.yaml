@@ -58,8 +58,11 @@ data:
         fi
         age=$((now - last))
         [ "${age}" -ge "${PVC_TTL_SECONDS}" ] || continue
-        live="$(kubectl -n "${NAMESPACE}" get pods -l "cursor.com/worker-id=${slug}" \
-          --field-selector=status.phase!=Succeeded,status.phase!=Failed -o name 2>/dev/null || true)"
+        if ! live="$(kubectl -n "${NAMESPACE}" get pods -l "cursor.com/worker-id=${slug}" \
+          --field-selector=status.phase!=Succeeded,status.phase!=Failed -o name)"; then
+          echo "reaper: cannot check live pods for pvc ${name}; skipping" >&2
+          continue
+        fi
         if [ -n "${live}" ]; then
           echo "reaper: pvc ${name} is ${age}s stale but still in use by ${live}; skipping"
           continue
