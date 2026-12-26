@@ -350,6 +350,17 @@ expect_fail "hibernation with two seeds" \
   --set hibernation.enabled=true \
   --set hibernation.seed.fromPath=/opt/seed --set hibernation.seed.cloneUrl=https://example.com/r.git
 
+# Zero-padded duration counts are decimal, including digits 8 and 9.
+PADDED_RENDER="${WORKDIR}/padded-ttl.yaml"
+helm template test-release "${CHART}" \
+  --set image.repository=example.local/cursor-worker --set image.tag=test \
+  --set auth.existingSecret=cursor-workers-api-key \
+  --set hibernation.enabled=true \
+  --set hibernation.pvcTtl=08h --set hibernation.podTtl=010m \
+  >"${PADDED_RENDER}"
+grep -A1 -F "name: PVC_TTL_SECONDS" "${PADDED_RENDER}" | grep -F 'value: "28800"' >/dev/null
+grep -A1 -F "name: POD_TTL_SECONDS" "${PADDED_RENDER}" | grep -F 'value: "600"' >/dev/null
+
 HIB_RENDER="${WORKDIR}/hibernation.yaml"
 helm template test-release "${CHART}" \
   --namespace cursord \
