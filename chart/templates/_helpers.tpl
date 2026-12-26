@@ -157,7 +157,9 @@ Duration string to whole seconds. Accepts a bare integer (seconds) or
 {{- if regexMatch "^[0-9]+$" $s -}}
 {{- $s -}}
 {{- else if regexMatch "^[0-9]+[smhd]$" $s -}}
-{{- $n := regexFind "^[0-9]+" $s | int64 -}}
+{{- /* int64 infers octal from leading zeros. Duration counts are decimal. */ -}}
+{{- $digits := regexFind "^[0-9]+" $s -}}
+{{- $n := regexReplaceAll "^0+" $digits "" | default "0" | int64 -}}
 {{- $u := regexFind "[smhd]$" $s -}}
 {{- if eq $u "s" -}}{{ $n }}
 {{- else if eq $u "m" -}}{{ mul $n 60 }}
